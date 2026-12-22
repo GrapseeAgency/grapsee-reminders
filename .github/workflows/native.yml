@@ -1,0 +1,42 @@
+name: Native development
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check preinstalled SDK and build debug APK
+        working-directory: android
+        run: |
+          set -eu
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -x "$ANDROID_HOME/build-tools/34.0.0/aapt2"
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+  iphone:
+    if: github.event.repository.visibility == 'public'
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Test core and build unsigned iOS Simulator app
+        working-directory: ios
+        run: |
+          set -eu
+          swift test
+          xcodebuild -project GrapseeReminders.xcodeproj -scheme GrapseeReminders -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/reminders-derived" CODE_SIGNING_ALLOWED=NO build

@@ -1,0 +1,14 @@
+.gradle/
+**/build/
+**/.build/
+**/.swiftpm/
+**/DerivedData/
+**/xcuserdata/
+.idea/
+.DS_Store
+local.properties
+*.iml
+*.keystore
+*.jks
+*.apk
+*.ipa
