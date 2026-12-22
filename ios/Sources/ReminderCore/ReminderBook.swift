@@ -70,10 +70,14 @@ private struct Envelope: Codable { let version: Int; let reminders: [Reminder] }
 public struct ReminderDisk: Sendable {
     public let file: URL
     public init(file: URL) { self.file = file }
+    static func isAbsent(_ e: NSError) -> Bool {
+        guard e.domain == NSCocoaErrorDomain else { return false }
+        return e.code == NSFileNoSuchFileError || e.code == NSFileReadNoSuchFileError
+    }
     public func read() throws -> [Reminder] {
         let handle: FileHandle
         do { handle = try FileHandle(forReadingFrom: file) }
-        catch let e as NSError where e.domain == NSCocoaErrorDomain && e.code == NSFileReadNoSuchFileError { return [] }
+        catch let e as NSError where Self.isAbsent(e) { return [] }
         defer { try? handle.close() }
         // A read can be short. Loop until EOF rather than assuming short means complete.
         var data = Data()

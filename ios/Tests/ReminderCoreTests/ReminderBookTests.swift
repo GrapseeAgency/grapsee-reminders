@@ -33,6 +33,17 @@ final class ReminderBookTests: XCTestCase {
         }
         XCTAssertEqual(ReminderBook.open(rows).map(\.title), ["First", "Second", "Later", "Undated"])
     }
+    func testOnlyCocoaMissingFileCodesStartAnEmptyList() {
+        // FileHandle has produced code 4 on macOS and 260 in swift-corelibs.
+        for code in [4, 260] {
+            XCTAssertTrue(ReminderDisk.isAbsent(NSError(domain: NSCocoaErrorDomain, code: code)), "Missing file: \(code)")
+        }
+        for code in [NSFileReadNoPermissionError, NSFileReadCorruptFileError, NSFileReadUnknownError, 9999] {
+            XCTAssertFalse(ReminderDisk.isAbsent(NSError(domain: NSCocoaErrorDomain, code: code)))
+        }
+        XCTAssertFalse(ReminderDisk.isAbsent(NSError(domain: NSPOSIXErrorDomain, code: 4)))
+        XCTAssertFalse(ReminderDisk.isAbsent(NSError(domain: "other", code: 260)))
+    }
     func testCorruptOrUnsupportedFileNeverReplaced() throws {
         let file = fresh(), disk = ReminderDisk(file: file)
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
